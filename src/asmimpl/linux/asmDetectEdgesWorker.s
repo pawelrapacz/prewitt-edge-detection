@@ -90,7 +90,6 @@ heightloop:
     widthloop:
         # break false dependency
         xorps xmm0, xmm0
-        xorps xmm1, xmm1
 
         # calculate current pixel index - channel
         lea rdx, [r8 + rsi]

@@ -107,10 +107,6 @@ heightloop:
         cmp rsi, r14    ; rsi < bound
         jae leftover
 
-        ; break false dependency
-        xorps xmm0, xmm0
-        xorps xmm1, xmm1
-
         ; calculate current pixel index - channel
         lea rdx, [r8 + rsi]
         sub rdx, r15
@@ -178,7 +174,6 @@ heightloop:
 
         ; break false dependency
         xorps xmm0, xmm0
-        xorps xmm1, xmm1
 
         ; calculate current pixel index - channel
         lea rdx, [r8 + rsi]

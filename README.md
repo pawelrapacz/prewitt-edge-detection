@@ -15,7 +15,7 @@ Because of that this project also includes a benchmarking utility that measures 
 The results are automatically saved to a bench.csv file for further analysis.
 
 ## Building
-Qt6 is required to build the application.
+[Qt6](https://doc.qt.io/qt-6/get-and-install-qt.html) is required to build the application.
 
 First configure the build system using CMake. On Windows you may need to also specify the path to Qt installation  
 i.e. `-DCMAKE_PREFIX_PATH=C:\Qt\6.12.0\msvc2022_64`.
@@ -38,7 +38,7 @@ Once the build is complete, run the application:
 
 ### Testing
 
-The project also includes a test suite. Running the tests requires Python 3 interpreter (with `opencv-python` installed), which is used to generate reference images.
+The project also includes a test suite. Running the tests requires [Python 3](https://www.python.org/downloads/) interpreter (with [opencv-python](https://pypi.org/project/opencv-python/) installed), which is used to generate reference images.
 
 First, configure the project with testing enabled:
 

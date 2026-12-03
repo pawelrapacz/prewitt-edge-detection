@@ -24,6 +24,7 @@
 #include <threads.h>
 #include <string.h>
 #include <stdbool.h>
+#include <assert.h>
 
 #ifdef _WIN32
     #include <malloc.h>
@@ -96,13 +97,21 @@ typedef struct {
 
 // need a wrrapper to ensure type safety
 static inline int workerWrapper(void* p) {
+    assert(p);
     worker_params* params = p;
+
+    assert(params->worker_params);
+    assert(params->worker_func);
     return params->worker_func(params->worker_params);
 }
 
 uint8_t* detectEdges(size_t width, size_t height, Format fmt, const uint8_t* input, size_t bytesPerLine, double amount, size_t* outBytesPerLine, detect_edges_worker worker) {
+    assert(amount >= 1 && "Amount should be greater or equal to 1");
+
     if (input == NULL) return NULL;
-    if (width * height == 0) return NULL;
+    if (worker == NULL) return NULL;
+    if (width == 0 || height == 0) return NULL;
+    if (height > SIZE_MAX / width) return NULL; 
 
     size_t obpl;
     uint8_t* output = imageBufferAlloc(width, height, fmt, &obpl);
@@ -136,9 +145,13 @@ uint8_t* detectEdges(size_t width, size_t height, Format fmt, const uint8_t* inp
 }
 
 uint8_t* detectEdgesThreads(size_t width, size_t height, Format fmt, const uint8_t* input, size_t bytesPerLine, double amount, size_t* outBytesPerLine, detect_edges_worker worker, uint32_t threads) {
+    assert(amount >= 1 && "Amount should be greater or equal to 1");
+
     if (threads == 0) return NULL;
     if (input == NULL) return NULL;
-    if (width * height == 0) return NULL;
+    if (worker == NULL) return NULL;
+    if (width == 0 || height == 0) return NULL;
+    if (height > SIZE_MAX / width) return NULL; 
 
     size_t obpl;
     uint8_t* output = imageBufferAlloc(width, height, fmt, &obpl);

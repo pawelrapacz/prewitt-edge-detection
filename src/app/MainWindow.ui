@@ -86,7 +86,7 @@
        </widget>
       </item>
       <item>
-       <widget class="QSpinBox" name="threadCountBox">
+       <widget class="ThreadsSpinBox" name="threadCountBox">
         <property name="minimum">
          <number>1</number>
         </property>
@@ -96,64 +96,14 @@
        </widget>
       </item>
       <item>
-       <widget class="QLabel" name="amountLabel_3">
+       <widget class="QLabel" name="amountLabel">
         <property name="text">
          <string>Amount:</string>
         </property>
        </widget>
       </item>
       <item>
-       <widget class="QSlider" name="amountSlider">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-        <property name="minimumSize">
-         <size>
-          <width>100</width>
-          <height>0</height>
-         </size>
-        </property>
-        <property name="maximumSize">
-         <size>
-          <width>350</width>
-          <height>16777215</height>
-         </size>
-        </property>
-        <property name="minimum">
-         <number>1000</number>
-        </property>
-        <property name="maximum">
-         <number>10000</number>
-        </property>
-        <property name="sliderPosition">
-         <number>1000</number>
-        </property>
-        <property name="orientation">
-         <enum>Qt::Orientation::Horizontal</enum>
-        </property>
-        <property name="invertedAppearance">
-         <bool>false</bool>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QDoubleSpinBox" name="amountSpinBox">
-        <property name="decimals">
-         <number>3</number>
-        </property>
-        <property name="minimum">
-         <double>1.000000000000000</double>
-        </property>
-        <property name="maximum">
-         <double>10.000000000000000</double>
-        </property>
-        <property name="singleStep">
-         <double>0.250000000000000</double>
-        </property>
-       </widget>
+       <widget class="AmountPicker" name="amountPicker" native="true"/>
       </item>
       <item>
        <widget class="QCheckBox" name="rgbCheckBox">
@@ -330,6 +280,17 @@
    <class>ImageLabel</class>
    <extends>QLabel</extends>
    <header>ImageLabel.h</header>
+  </customwidget>
+  <customwidget>
+   <class>ThreadsSpinBox</class>
+   <extends>QSpinBox</extends>
+   <header>ThreadsSpinBox.h</header>
+  </customwidget>
+  <customwidget>
+   <class>AmountPicker</class>
+   <extends>QWidget</extends>
+   <header>AmountPicker.h</header>
+   <container>1</container>
   </customwidget>
  </customwidgets>
  <resources/>

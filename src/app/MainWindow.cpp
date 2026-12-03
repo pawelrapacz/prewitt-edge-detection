@@ -50,14 +50,6 @@ MainWindow::MainWindow(QWidget *parent)
     connect(_ui->chooseImageBtn, &QPushButton::clicked, this, &MainWindow::loadImageFromDialog);
     connect(_ui->startBtn, &QPushButton::clicked, this, &MainWindow::startEdgeDetcetion);
     connect(_ui->saveBtn, &QPushButton::clicked, this, &MainWindow::saveImage);
-
-    connect(_ui->amountSlider, &QSlider::valueChanged, this, [this] (int val) {
-        _ui->amountSpinBox->setValue(val / 1000.0);
-    });
-
-    connect(_ui->amountSpinBox, &QDoubleSpinBox::valueChanged, this, [this] (double val) {
-        _ui->amountSlider->setValue(val * 1000);
-    });
 }
 
 MainWindow::~MainWindow() {
@@ -129,7 +121,7 @@ void MainWindow::startEdgeDetcetion() {
         return;
     }
 
-    const double amount = _ui->amountSpinBox->value();
+    const double amount = _ui->amountPicker->value();
     if (amount < 1. || amount > 10.) {
         QMessageBox::warning(this, "Invalid value", "Amount can be set from 1 to 10.");
         return;

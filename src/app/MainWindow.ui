@@ -60,7 +60,7 @@
     <item>
      <layout class="QHBoxLayout" name="toolLayout">
       <item>
-       <widget class="QComboBox" name="implementationPicker">
+       <widget class="QComboBox" name="implPicker">
         <item>
          <property name="text">
           <string>ASM x64 Scalar implementation</string>

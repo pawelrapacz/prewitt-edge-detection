@@ -62,11 +62,11 @@ asmDetectEdgesSIMDWorker proc
 
     mov r15, qword ptr [rcx + PARAM_FMT] ; channels in r15
 
-    ; check 1 < (width - 1) * channels
+    ; check channels < (width - 1) * channels
     mov rax, r10
     sub rax, 1 ; width - 1 in r10
     mul r15
-    cmp rax, 1
+    cmp rax, r15
     jbe ret_and_restore_stack
 
     mov r10, rax
@@ -78,15 +78,14 @@ asmDetectEdgesSIMDWorker proc
     sub r14, r15
     ; rbx = r14 % 4
     mov rbx, r14
-    and rbx, 3  ; and 3 to get modulo 4
+    and rbx, 7  ; and 7 to get modulo 8
     ; r14 = r14 - rbx  which is the bound
     sub r14, rbx
 
     mov r13, qword ptr [rcx + PARAM_IN_BPL]
 
-    cvtsd2ss xmm9, qword ptr [rcx + PARAM_AMOUNT]
-    shufps xmm9, xmm9, 0
-
+    vcvtsd2ss xmm9, xmm9, qword ptr [rcx + PARAM_AMOUNT]
+    vbroadcastss ymm9, xmm9
 
     ; calculate starting address input
     ; start row * inBytesPerLine
@@ -115,57 +114,60 @@ heightloop:
         mov rax, rdx
         sub rax, r13
 
-        ; load 4 bytes into 4 dwords
+        ; load 8 bytes into 8 dwords
         ; top left
-        pmovzxbd xmm0, dword ptr [rax]
+        vpmovzxbd ymm0, qword ptr [rax]
         ; top center
-        pmovzxbd xmm1, dword ptr [rax + r15]
+        vpmovzxbd ymm1, qword ptr [rax + r15]
         ; top right
-        pmovzxbd xmm2, dword ptr [rax + r15 * 2]
+        vpmovzxbd ymm2, qword ptr [rax + r15 * 2]
         ; center left
-        pmovzxbd xmm3, dword ptr [rdx]
+        vpmovzxbd ymm3, qword ptr [rdx]
         ; center right
-        pmovzxbd xmm4, dword ptr [rdx + r15 * 2]
+        vpmovzxbd ymm4, qword ptr [rdx + r15 * 2]
         ; bottom left
         lea rdx, [rdx + r13]
-        pmovzxbd xmm5, dword ptr [rdx]
+        vpmovzxbd ymm5, qword ptr [rdx]
         ; bottom center
-        pmovzxbd xmm6, dword ptr [rdx + r15]
+        vpmovzxbd ymm6, qword ptr [rdx + r15]
         ; bottom right
-        pmovzxbd xmm7, dword ptr [rdx + r15 * 2]
+        vpmovzxbd ymm7, qword ptr [rdx + r15 * 2]
 
-        movdqa xmm8, xmm0
-        paddd xmm8, xmm1
-        paddd xmm8, xmm2
-        psubd xmm8, xmm5
-        psubd xmm8, xmm6
-        psubd xmm8, xmm7
+        ; calculate gx and gy
+        vmovdqa ymm8, ymm0
+        vpaddd ymm8, ymm8, ymm1
+        vpaddd ymm8, ymm8, ymm2
+        vpsubd ymm8, ymm8, ymm5
+        vpsubd ymm8, ymm8, ymm6
+        vpsubd ymm8, ymm8, ymm7
 
-        pmulld xmm8, xmm8
+        vpmulld ymm8, ymm8, ymm8    ; square ymm8
 
-        paddd xmm0, xmm3
-        paddd xmm0, xmm5
-        psubd xmm0, xmm2
-        psubd xmm0, xmm4
-        psubd xmm0, xmm7
+        vpaddd ymm0, ymm0, ymm3
+        vpaddd ymm0, ymm0, ymm5
+        vpsubd ymm0, ymm0, ymm2
+        vpsubd ymm0, ymm0, ymm4
+        vpsubd ymm0, ymm0, ymm7
 
-        pmulld xmm0, xmm0
+        vpmulld ymm0, ymm0, ymm0    ; square ymm0
 
-        paddd xmm0, xmm8
+        vpaddd ymm0, ymm0, ymm8     ; ymm0 + ymm8
 
-        cvtdq2ps xmm0, xmm0
+        vcvtdq2ps ymm0, ymm0        ; convert to float
 
-        sqrtps xmm0, xmm0
-        mulps xmm0, xmm9
-        cvttps2dq xmm0, xmm0
+        vsqrtps ymm0, ymm0          ; square root
+        vmulps ymm0, ymm0, ymm9     ; multiply by amont
+        vcvttps2dq ymm0, ymm0       ; float to int32
 
-        packssdw xmm0, xmm0
-        packuswb xmm0, xmm0
+        vextracti128 xmm1, ymm0, 1  ; extract upper 128 bits to get 4 dwords in xmm1
+        vpackssdw xmm0, xmm0, xmm1  ; pack 8 dwords into 8 words (4 from xmm0 and 2 from xmm1)
+        vpackuswb xmm0, xmm0, xmm0  ; pack words into bytes
 
-        movd dword ptr [r9 + rsi], xmm0
+        ; Store only 8 bytes
+        vmovq qword ptr [r9 + rsi], xmm0
 
         ; widthloop increment and condition check
-        add rsi, 4
+        add rsi, 8
         jmp widthloop
 
     leftover:
@@ -173,7 +175,7 @@ heightloop:
         jae leftover_done
 
         ; break false dependency
-        xorps xmm0, xmm0
+        vxorps xmm0, xmm0, xmm0
 
         ; calculate current pixel index - channel
         lea rdx, [r8 + rsi]
@@ -228,14 +230,14 @@ heightloop:
         imul edi, edi
         add ebx, edi
         ; convert to float
-        cvtsi2ss xmm0, ebx
-        sqrtss xmm0, xmm0
+        vcvtsi2ss xmm0, xmm0, ebx
+        vsqrtss xmm0, xmm0, xmm0
 
         ; multiply by amount
-        mulss xmm0, xmm9
+        vmulss xmm0, xmm0, xmm9
 
         ; convert to int
-        cvttss2si edx, xmm0
+        vcvttss2si edx, xmm0
 
         ; check if the value is higher than 255
         mov eax, 255

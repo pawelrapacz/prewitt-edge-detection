@@ -32,6 +32,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdbool.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -68,6 +69,8 @@ typedef struct {            // offset
 } detect_edges_params;
 
 typedef int (*detect_edges_worker)(detect_edges_params*);
+
+CORE_API bool hasAVX2Support();
 
 CORE_API uint8_t* imageBufferAlloc(size_t width, size_t height, Format fmt, size_t* bytesPerLine);
 

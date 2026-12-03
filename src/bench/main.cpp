@@ -17,6 +17,7 @@
  */
 
 #include "bench.h"
+#include "core.h"
 
 #include <cimpl.h>
 #include <asmimpl.h>
@@ -31,11 +32,15 @@
 // output - file to save the results
 int main(int argc, char** argv) {
     const bench::threads_array threads = {1, 2, 4, 8, 16, 32, 64};
-    const bench::workers_array workers = {
+    bench::workers_array workers = {
         {"ASM x64 Scalar implementation", asmDetectEdgesWorker},
-        {"ASM x64 SIMD implementation", asmDetectEdgesSIMDWorker},
+        // {"ASM x64 SIMD implementation", asmDetectEdgesSIMDWorker},
         {"C implementation", cDetectEdgesWorker},
     };
+
+    // if avx2 is supported
+    if (hasAVX2Support())
+        workers.emplace_back("ASM x64 SIMD implementation", asmDetectEdgesSIMDWorker);
 
     try {
         bench::csv csv;

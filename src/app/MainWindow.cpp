@@ -40,6 +40,14 @@
 #include <QFuture>
 #include <QFutureWatcher>
 #include <QtConcurrent/QtConcurrent>
+#include <QStandardItemModel>
+
+enum Impl {
+    ASM_SCALAR     = 0,
+    ASM_SIMD    = 1,
+    C       = 2
+};
+
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow{parent}, _ui(new Ui::MainWindow)
@@ -50,6 +58,12 @@ MainWindow::MainWindow(QWidget *parent)
     connect(_ui->chooseImageBtn, &QPushButton::clicked, this, &MainWindow::loadImageFromDialog);
     connect(_ui->startBtn, &QPushButton::clicked, this, &MainWindow::startEdgeDetcetion);
     connect(_ui->saveBtn, &QPushButton::clicked, this, &MainWindow::saveImage);
+
+    // disable SIMD impl if AVX2 is not supported
+    if (!hasAVX2Support()) {
+        auto model = qobject_cast<QStandardItemModel*>(_ui->implPicker->model());
+        if (model) model->item(Impl::ASM_SIMD)->setEnabled(false);
+    }
 }
 
 MainWindow::~MainWindow() {
@@ -106,15 +120,24 @@ void MainWindow::startEdgeDetcetion() {
         QMessageBox::information(this, "Image not loaded", "To start edge detection first choose a file.");
         return;
     }
+
+    auto implidx = _ui->implPicker->currentIndex();
+
+    // error if AVX2 is not supported and the picked implementation is SIMD 
+    if (implidx == Impl::ASM_SIMD && !hasAVX2Support()) {
+        QMessageBox::critical(this, "Unsupported implementation", 
+            "Your processor does not support AVX2 instruction set.\nUse other implementations.");
+        return;
+    }
     
     detect_edges_worker worker;
-    if (_ui->implementationPicker->currentIndex() == 0) // asm scalar
+    if (implidx == Impl::ASM_SCALAR)
         worker = asmDetectEdgesWorker;
-    else if (_ui->implementationPicker->currentIndex() == 1) // asm SIMD
+    else if (implidx == Impl::ASM_SIMD)
         worker = asmDetectEdgesSIMDWorker;
     else // c implementation
         worker = cDetectEdgesWorker;
-        
+
     const int threads = _ui->threadCountBox->value();
     if (threads < 1 || threads > 64) {
         QMessageBox::warning(this, "Invalid value", "Thread count can be set from 1 to 64.");

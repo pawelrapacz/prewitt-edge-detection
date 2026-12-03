@@ -29,6 +29,18 @@
     #include <malloc.h>
 #endif
 
+#ifdef _MSC_VER
+    #include <processthreadsapi.h>
+#endif
+
+bool hasAVX2Support() {
+#if defined(_MSC_VER)
+    return IsProcessorFeaturePresent(PF_AVX2_INSTRUCTIONS_AVAILABLE);
+#elif defined(__GNUC__)
+    return __builtin_cpu_supports("avx2");
+#endif
+}
+
 uint8_t* imageBufferAlloc(size_t width, size_t height, Format fmt, size_t* bpl) {
     return alignedImageBufferAlloc(width, height, fmt, 4, 4, bpl);
 }

@@ -11,8 +11,8 @@ This project supports both x64 Windows and Linux systems and provides three vari
 - [C implementation](src/cimpl/cimpl.c)
 
 The main objective of having three different implementations is to compare their performance.
-Because of that this project also includes a benchmarking utility that measures the execution time of each implementation across different input sizes and thread counts.
-The results are automatically saved to a bench.csv file for further analysis.
+Because of that this project also includes a benchmarking utility that measures the execution time of each implementation across given inputs and different thread counts.
+The results are saved to a  given csv file for further analysis.
 
 ## Building
 [Qt6](https://doc.qt.io/qt-6/get-and-install-qt.html) is required to build the application.

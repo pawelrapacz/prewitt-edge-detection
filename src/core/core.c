@@ -28,17 +28,21 @@
 
 #ifdef _WIN32
     #include <malloc.h>
-#endif
 
-#ifdef _MSC_VER
-    #include <processthreadsapi.h>
+    #ifdef _MSC_VER
+        #define WIN32_LEAN_AND_MEAN
+        #define NOMINMAX
+        #include <Windows.h>
+    #endif
 #endif
 
 bool hasAVX2Support() {
-#if defined(_MSC_VER)
-    return IsProcessorFeaturePresent(PF_AVX2_INSTRUCTIONS_AVAILABLE);
-#elif defined(__GNUC__)
+#if defined(__GNUC__) || defined(__clang__)
     return __builtin_cpu_supports("avx2");
+#elif defined(_MSC_VER)
+    return IsProcessorFeaturePresent(PF_AVX2_INSTRUCTIONS_AVAILABLE);
+#else
+    return false;
 #endif
 }
 

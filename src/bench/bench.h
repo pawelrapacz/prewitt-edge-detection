@@ -70,10 +70,10 @@ namespace bench {
     
     private:
         uint32_t val;
-        uint32_t max_val;
-        std::string text;
+        const uint32_t max_val;
+        const std::string text;
         std::string bar;
-        char fill = '#';
+        const char fill = '#';
     };
 
 }

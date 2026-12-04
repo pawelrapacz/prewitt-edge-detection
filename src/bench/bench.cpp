@@ -29,6 +29,7 @@
 #include <vector>
 #include <filesystem>
 #include <unordered_set>
+#include <algorithm>
 #include <utility>
 #include <print>
 
@@ -86,6 +87,9 @@ void bench::bench(std::string_view path, std::string_view label, uint32_t runs, 
 
 bench::progress::progress(uint32_t max_val, std::string_view text, char fill, uint32_t barlen)
     : val(), max_val(max_val), text(text), bar(barlen, ' '), fill(fill) {
+    if (max_val == 0)
+        throw std::invalid_argument("max_val has to be 0");
+
     std::print(stdout, "\x1b[?25l");
 }
 
@@ -95,8 +99,8 @@ bench::progress::~progress() {
 
 void bench::progress::notify() {
     const auto progress = val * 100 / max_val;
-    const auto pos = val * bar.size() / max_val;
-    bar[pos] = fill;
+    const auto len = val * bar.size() / max_val;
+    std::fill_n(bar.begin(), len, fill);
 
     if (text.empty())
         std::print("\r[{}] {:>3}%", bar, progress);

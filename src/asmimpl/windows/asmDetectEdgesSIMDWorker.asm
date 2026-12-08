@@ -262,6 +262,7 @@ heightloop:
     jb heightloop
 
 ret_and_restore_stack:
+    vzeroupper ; clear upper half of ymm
     ; restore stack and return 0
     pop rsi
     pop rdi

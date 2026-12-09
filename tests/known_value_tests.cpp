@@ -59,6 +59,24 @@ void checkGray(const TestImage<Height, Width>& in, const TestImage<Height, Width
         CHECK(expect.equals(ptr, bpl));
         imageBufferFree(ptr);
     }
+
+    SUBCASE("implementation wrappers") {
+        const auto detect = GENERATE(PREWITT_IMPL_WRAPPERS);
+
+        size_t bpl;
+        auto ptr = detect(
+            in.width(),
+            in.height(),
+            GRAY,
+            in.data(),
+            in.bpl(),
+            TESTS_AMOUNT,
+            &bpl
+        );
+        REQUIRE(ptr);
+        CHECK(expect.equals(ptr, bpl));
+        imageBufferFree(ptr);
+    }
 }
 
 template<size_t Height, size_t Width>
@@ -99,19 +117,37 @@ void checkRGB(const TestImage<Height, Width>& in, const TestImage<Height, Width>
         CHECK(expect.equals(ptr, bpl));
         imageBufferFree(ptr);
     }
+
+    SUBCASE("implementation wrappers") {
+        const auto detect = GENERATE(PREWITT_IMPL_WRAPPERS);
+
+        size_t bpl;
+        auto ptr = detect(
+            in.width() / 3,
+            in.height(),
+            RGB,
+            in.data(),
+            in.bpl(),
+            TESTS_AMOUNT,
+            &bpl
+        );
+        REQUIRE(ptr);
+        CHECK(expect.equals(ptr, bpl));
+        imageBufferFree(ptr);
+    }
 }
 
 
 TEST_SUITE_BEGIN("Known value tests");
 
-TEST_CASE_TEMPLATE("gray 1x1", MyImpl, PREWITT_IMPLEMENTATIONS) {
+TEST_CASE_TEMPLATE("gray 1x1", MyImpl, PREWITT_IMPL) {
     const uint8_t fill = GENERATE(0, 1, 255);
     const TestImage<1,1> img = fill;
     constexpr TestImage<1, 1> zero = 0;
     checkGray(img, zero, MyImpl::get());
 }
 
-TEST_CASE_TEMPLATE("gray 3x3 pattern", MyImpl, PREWITT_IMPLEMENTATIONS) {
+TEST_CASE_TEMPLATE("gray 3x3 pattern", MyImpl, PREWITT_IMPL) {
     constexpr TestImage<3, 3> zero = 0;
     const uint8_t fill = GENERATE(0, 1, 10, 15, 255);
     const auto testImageCase = GENERATE(
@@ -159,7 +195,7 @@ TEST_CASE_TEMPLATE("gray 3x3 pattern", MyImpl, PREWITT_IMPLEMENTATIONS) {
     checkGray(testImageCase.input, testImageCase.expect, MyImpl::get());
 }
 
-TEST_CASE_TEMPLATE("gray 3x3 random", MyImpl, PREWITT_IMPLEMENTATIONS) {
+TEST_CASE_TEMPLATE("gray 3x3 random", MyImpl, PREWITT_IMPL) {
     constexpr TestImage<3, 3> zero = 0;
     const auto testImageCase = GENERATE(
         TestImageCase<3,3>{
@@ -212,7 +248,7 @@ TEST_CASE_TEMPLATE("gray 3x3 random", MyImpl, PREWITT_IMPLEMENTATIONS) {
     checkGray(testImageCase.input, testImageCase.expect, MyImpl::get());
 }
 
-TEST_CASE_TEMPLATE("rgb shoud be zero", MyImpl, PREWITT_IMPLEMENTATIONS) {
+TEST_CASE_TEMPLATE("rgb shoud be zero", MyImpl, PREWITT_IMPL) {
     SUBCASE("3x1") {
         const auto img = GENERATE(
             TestImage<3, 3>(0),
@@ -264,7 +300,7 @@ TEST_CASE_TEMPLATE("rgb shoud be zero", MyImpl, PREWITT_IMPLEMENTATIONS) {
     }
 }
 
-TEST_CASE_TEMPLATE("rgb 3x3 random", MyImpl, PREWITT_IMPLEMENTATIONS) {
+TEST_CASE_TEMPLATE("rgb 3x3 random", MyImpl, PREWITT_IMPL) {
     const auto testImageCase = GENERATE(
         TestImageCase<3, 9>{
             {{{1, 2, 0, 9, 7, 2, 2, 6, 4},

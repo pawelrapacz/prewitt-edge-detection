@@ -19,7 +19,7 @@
 #include <doctest/doctest.h>
 
 #include "prewitt_impl.h"
-#include <core.h>
+#include <cimpl.h>
 
 #include <cstdint>
 #include <filesystem>
@@ -85,7 +85,7 @@ void checkWithReference(std::function<PrewittResult(const QImage&, size_t*)> pre
 
 TEST_SUITE_BEGIN("Prewitt reference tests");
 
-TEST_CASE_TEMPLATE("Reference test ", MyImpl, PREWITT_IMPLEMENTATIONS) {
+TEST_CASE_TEMPLATE("Reference test", MyImpl, PREWITT_IMPL) {
     checkWithReference([] (const QImage& img, size_t* bpl) {
         return detectEdges(
             img.width(),
@@ -100,7 +100,7 @@ TEST_CASE_TEMPLATE("Reference test ", MyImpl, PREWITT_IMPLEMENTATIONS) {
     });
 }
 
-TEST_CASE_TEMPLATE("Reference multithreaded test", MyImpl, PREWITT_IMPLEMENTATIONS) {
+TEST_CASE_TEMPLATE("Reference multithreaded test", MyImpl, PREWITT_IMPL) {
     uint32_t threads = GENERATE(1, 2, 3, 4, 7, 8, 16, 21, 32, 55, 64);
 
     checkWithReference([=] (const QImage& img, size_t* bpl) {
@@ -114,6 +114,22 @@ TEST_CASE_TEMPLATE("Reference multithreaded test", MyImpl, PREWITT_IMPLEMENTATIO
             bpl,
             MyImpl::get(),
             threads
+        );
+    });
+}
+
+TEST_CASE("Reference test of implementation wrappers") {
+    const auto detect = GENERATE(PREWITT_IMPL_WRAPPERS);
+
+    checkWithReference([=] (const QImage& img, size_t* bpl) {
+        return detect(
+            img.width(),
+            img.height(),
+            RGB,
+            img.constBits(),
+            img.bytesPerLine(),
+            TESTS_AMOUNT,
+            bpl
         );
     });
 }

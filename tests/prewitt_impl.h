@@ -30,10 +30,12 @@ struct Impl { static detect_edges_worker get() { return Worker; }; };
 
 using PrewittResult = decltype(std::function{detectEdges})::result_type;
 
-#define PREWITT_IMPLEMENTATIONS \
+#define PREWITT_IMPL \
     Impl<cDetectEdgesWorker>, \
     Impl<asmDetectEdgesWorker>, \
     Impl<asmDetectEdgesSIMDWorker>
+
+#define PREWITT_IMPL_WRAPPERS cDetectEdges, asmDetectEdges
 
 
 template<size_t Height, size_t Width>

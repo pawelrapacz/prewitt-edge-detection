@@ -109,7 +109,7 @@ static inline int workerWrapper(void* p) {
     return params->worker_func(params->worker_params);
 }
 
-uint8_t* detectEdges(size_t width, size_t height, Format fmt, const uint8_t* input, size_t bytesPerLine, double amount, size_t* outBytesPerLine, detect_edges_worker worker) {
+uint8_t* detectEdges(size_t width, size_t height, Format fmt, const uint8_t* input, size_t bytesPerLine, float amount, size_t* outBytesPerLine, detect_edges_worker worker) {
     assert(amount >= 1 && "Amount should be greater or equal to 1");
 
     if (input == NULL) return NULL;
@@ -127,12 +127,12 @@ uint8_t* detectEdges(size_t width, size_t height, Format fmt, const uint8_t* inp
         output,
         bytesPerLine,
         obpl,
-        amount,
         width,
         height,
-        fmt,
         1,
-        height - 1
+        height - 1,
+        amount,
+        fmt,
     };
 
     const int res = worker(&params);
@@ -148,7 +148,7 @@ uint8_t* detectEdges(size_t width, size_t height, Format fmt, const uint8_t* inp
     return output;
 }
 
-uint8_t* detectEdgesThreads(size_t width, size_t height, Format fmt, const uint8_t* input, size_t bytesPerLine, double amount, size_t* outBytesPerLine, detect_edges_worker worker, uint32_t threads) {
+uint8_t* detectEdgesThreads(size_t width, size_t height, Format fmt, const uint8_t* input, size_t bytesPerLine, float amount, size_t* outBytesPerLine, detect_edges_worker worker, uint32_t threads) {
     assert(amount >= 1 && "Amount should be greater or equal to 1");
 
     if (threads == 0) return NULL;

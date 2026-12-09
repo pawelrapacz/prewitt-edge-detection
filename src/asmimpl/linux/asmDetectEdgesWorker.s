@@ -57,7 +57,7 @@ asmDetectEdgesWorker:
     push r13
     push r15
 
-    mov r15, qword ptr [rdi + PARAM_FMT] # channels in r15
+    mov r15d, dword ptr [rdi + PARAM_FMT] # channels in r15
     
     # check channels < (width - 1) * channels
     mov rax, r10
@@ -70,7 +70,7 @@ asmDetectEdgesWorker:
 
     mov r13, qword ptr [rdi + PARAM_IN_BPL]
 
-    cvtsd2ss xmm2, qword ptr [rdi + PARAM_AMOUNT]
+    movss xmm2, dword ptr [rdi + PARAM_AMOUNT]
 
     # calculate starting address input
     # start row * inBytesPerLine

@@ -40,15 +40,15 @@ ASMIMPL_CHECK_OFFSET(input,              0);
 ASMIMPL_CHECK_OFFSET(output,             8);
 ASMIMPL_CHECK_OFFSET(inBytesPerLine,    16);
 ASMIMPL_CHECK_OFFSET(outBytesPerLine,   24);
-ASMIMPL_CHECK_OFFSET(amount,            32);
-ASMIMPL_CHECK_OFFSET(width,             40);
-ASMIMPL_CHECK_OFFSET(height,            48);
-ASMIMPL_CHECK_OFFSET(fmt,               56);
-ASMIMPL_CHECK_OFFSET(start,             64);
-ASMIMPL_CHECK_OFFSET(end,               72);
+ASMIMPL_CHECK_OFFSET(width,             32);
+ASMIMPL_CHECK_OFFSET(height,            40);
+ASMIMPL_CHECK_OFFSET(start,             48);
+ASMIMPL_CHECK_OFFSET(end,               56);
+ASMIMPL_CHECK_OFFSET(amount,            64);
+ASMIMPL_CHECK_OFFSET(fmt,               68);
 
 // check the size
-static_assert(sizeof(ASMIMPL_CHECKED_STRUCT) == 80,
+static_assert(sizeof(ASMIMPL_CHECKED_STRUCT) == 72,
 "Size of detect_edges_params has changed! Update asmimpl includes.");    
 
 

@@ -58,7 +58,7 @@ asmDetectEdgesSIMDWorker:
     push r14
     push r15
 
-    mov r15, qword ptr [rdi + PARAM_FMT] # channels in r15
+    mov r15d, dword ptr [rdi + PARAM_FMT] # channels in r15
 
     # check channels < (width - 1) * channels
     mov rax, r10
@@ -82,8 +82,7 @@ asmDetectEdgesSIMDWorker:
 
     mov r13, qword ptr [rdi + PARAM_IN_BPL]
 
-    vcvtsd2ss xmm9, xmm9, qword ptr [rdi + PARAM_AMOUNT]
-    vbroadcastss ymm9, xmm9
+    vbroadcastss ymm9, dword ptr [rdi + PARAM_AMOUNT]
 
     # calculate starting address input
     # start row * inBytesPerLine

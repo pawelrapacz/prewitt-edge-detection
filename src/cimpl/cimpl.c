@@ -25,7 +25,7 @@
 #include <math.h>
 
 
-uint8_t* cDetectEdges(size_t width, size_t height, Format fmt, const uint8_t* input, size_t bytesPerLine, double amount, size_t* outBytesPerLine) {
+uint8_t* cDetectEdges(size_t width, size_t height, Format fmt, const uint8_t* input, size_t bytesPerLine, float amount, size_t* outBytesPerLine) {
     return detectEdges(width, height, fmt, input, bytesPerLine, amount, outBytesPerLine, cDetectEdgesWorker);
 }
 
@@ -37,13 +37,12 @@ int cDetectEdgesWorker(detect_edges_params* p) {
     if (p->output == NULL)
         return CORE_WORKER_FAIL;
 
-    size_t size = p->width * p->height;
-    if (size == 0)
+    if (p->width * p->height == 0)
         return CORE_WORKER_FAIL;
     
-    float amount = p->amount;
-    size_t shift = p->inBytesPerLine;
-    size_t ch = p->fmt; // channels
+    const float amount = p->amount;
+    const size_t shift = p->inBytesPerLine;
+    const size_t ch = p->fmt; // channels
 
     for (size_t j = p->start; j < p->end; j++) {
         for (size_t i = ch; i < (p->width - 1) * ch; i++) {
@@ -66,7 +65,7 @@ int cDetectEdgesWorker(detect_edges_params* p) {
             int32_t gx = tl + cl + bl - tr - cr - br;
 
 
-            int32_t magnitude = sqrt(gx * gx + gy * gy) * amount;
+            int32_t magnitude = sqrtf(gx * gx + gy * gy) * amount;
             size_t pidx = p->outBytesPerLine * j + i;
 
             if (magnitude < 255)

@@ -42,14 +42,14 @@ extern "C" {
 #define CORE_WORKER_FAIL    -1
 
 #ifdef _MSC_VER
-    typedef size_t Format;
+    typedef uint32_t Format;
 
     enum {
         GRAY    = 1,
         RGB     = 3
     };
 #else
-    typedef enum : size_t {
+    typedef enum : uint32_t {
         GRAY    = 1,
         RGB     = 3
     } Format;
@@ -60,12 +60,12 @@ typedef struct {            // offset
     uint8_t* output;        //  8
     size_t inBytesPerLine;  // 16
     size_t outBytesPerLine; // 24
-    double amount;          // 32
-    size_t width;           // 40
-    size_t height;          // 48
-    Format fmt;             // 56
-    size_t start;           // 64
-    size_t end;             // 72
+    size_t width;           // 32
+    size_t height;          // 40
+    size_t start;           // 48
+    size_t end;             // 56
+    float amount;           // 64
+    Format fmt;             // 68
 } detect_edges_params;
 
 typedef int (*detect_edges_worker)(detect_edges_params*);
@@ -78,9 +78,9 @@ CORE_API uint8_t* alignedImageBufferAlloc(size_t width, size_t height, Format fm
 
 CORE_API void imageBufferFree(void* ptr);
 
-CORE_API uint8_t* detectEdges(size_t width, size_t height, Format fmt, const uint8_t* input, size_t bytesPerLine, double amount, size_t* outBytesPerLine, detect_edges_worker worker);
+CORE_API uint8_t* detectEdges(size_t width, size_t height, Format fmt, const uint8_t* input, size_t bytesPerLine, float amount, size_t* outBytesPerLine, detect_edges_worker worker);
 
-CORE_API uint8_t* detectEdgesThreads(size_t width, size_t height, Format fmt, const uint8_t* input, size_t bytesPerLine, double amount, size_t* outBytesPerLine, detect_edges_worker worker, uint32_t threads);
+CORE_API uint8_t* detectEdgesThreads(size_t width, size_t height, Format fmt, const uint8_t* input, size_t bytesPerLine, float amount, size_t* outBytesPerLine, detect_edges_worker worker, uint32_t threads);
 
 #ifdef __cplusplus
 }

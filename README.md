@@ -8,7 +8,7 @@ This project supports both x64 Windows and Linux systems and provides three vari
 
 - [ASM x64 Scalar implementation](src/asmimpl/linux/asmDetectEdgesWorker.s)
 - [ASM x64 SIMD implementation](src/asmimpl/linux/asmDetectEdgesSIMDWorker.s)
-- [C implementation](src/cimpl/cimpl.c)
+- [C implementation](src/cimpl/cimpl_worker.c)
 
 The main objective of having three different implementations is to compare their performance.
 Because of that this project also includes a benchmarking utility that measures the execution time of each implementation across given inputs and different thread counts.

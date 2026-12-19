@@ -73,7 +73,17 @@
         </item>
         <item>
          <property name="text">
-          <string>C implementation</string>
+          <string>C Scalar implementation</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>C Vectorized implementation</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>C Naive implementation</string>
          </property>
         </item>
        </widget>

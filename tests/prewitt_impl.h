@@ -32,6 +32,8 @@ using PrewittResult = decltype(std::function{detectEdges})::result_type;
 
 #define PREWITT_IMPL \
     Impl<cDetectEdgesWorker>, \
+    Impl<cDetectEdgesVectorizedWorker>, \
+    Impl<cDetectEdgesNaiveWorker>, \
     Impl<asmDetectEdgesWorker>, \
     Impl<asmDetectEdgesSIMDWorker>
 

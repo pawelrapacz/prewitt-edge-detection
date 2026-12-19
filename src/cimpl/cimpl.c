@@ -30,7 +30,7 @@ uint8_t* cDetectEdges(size_t width, size_t height, Format fmt, const uint8_t* in
 }
 
 
-int cDetectEdgesWorker(detect_edges_params* p) {
+int cDetectEdgesNaiveWorker(detect_edges_params* p) {
     if (p->input == NULL)
         return CORE_WORKER_FAIL;
 

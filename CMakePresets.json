@@ -70,6 +70,7 @@
         {
             "name": "default",
             "inherits": "no-tests",
+            "hidden": true,
             "configurePreset": "default"
         },
         {

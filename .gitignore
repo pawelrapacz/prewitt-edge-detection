@@ -1,6 +1,7 @@
 .vs/
 .vscode/
 .cache/
+.idea/
 [Bb]in*/
 [Oo]ut*/
 [Bb]uild*/

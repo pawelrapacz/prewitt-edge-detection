@@ -43,9 +43,11 @@
 #include <QStandardItemModel>
 
 enum Impl {
-    ASM_SCALAR     = 0,
-    ASM_SIMD    = 1,
-    C       = 2
+    ASM_SCALAR = 0,
+    ASM_SIMD,
+    C,
+    C_VECTORIZED,
+    C_NAIVE
 };
 
 
@@ -63,6 +65,7 @@ MainWindow::MainWindow(QWidget *parent)
     if (!hasAVX2Support()) {
         auto model = qobject_cast<QStandardItemModel*>(_ui->implPicker->model());
         if (model) model->item(Impl::ASM_SIMD)->setEnabled(false);
+        if (model) model->item(Impl::C_VECTORIZED)->setEnabled(false);
     }
 }
 
@@ -124,7 +127,7 @@ void MainWindow::startEdgeDetcetion() {
     auto implidx = _ui->implPicker->currentIndex();
 
     // error if AVX2 is not supported and the picked implementation is SIMD 
-    if (implidx == Impl::ASM_SIMD && !hasAVX2Support()) {
+    if ((implidx == Impl::ASM_SIMD || implidx == Impl::C_VECTORIZED) && !hasAVX2Support()) {
         QMessageBox::critical(this, "Unsupported implementation", 
             "Your processor does not support AVX2 instruction set.\nUse other implementations.");
         return;
@@ -135,8 +138,12 @@ void MainWindow::startEdgeDetcetion() {
         worker = asmDetectEdgesWorker;
     else if (implidx == Impl::ASM_SIMD)
         worker = asmDetectEdgesSIMDWorker;
-    else // c implementation
+    else if (implidx == Impl::C)
         worker = cDetectEdgesWorker;
+    else if (implidx == Impl::C_VECTORIZED)
+        worker = cDetectEdgesVectorizedWorker;
+    else
+        worker = cDetectEdgesNaiveWorker;
 
     const int threads = _ui->threadCountBox->value();
     if (threads < 1 || threads > 64) {

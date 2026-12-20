@@ -93,10 +93,7 @@ int WORKER_NAME(detect_edges_params* p) {
             int32_t gy = tl + tc + tr - bl - bc - br;
             int32_t gx = tl + cl + bl - tr - cr - br;
 
-            int32_t magnitude = sqrtf(gx * gx + gy * gy) * amount;
-
-            if (magnitude > 255)
-                magnitude = 255;
+            int32_t magnitude = fminf(sqrtf(gx * gx + gy * gy) * amount, 255.f);
 
             out[i] = magnitude;
         }

@@ -47,7 +47,7 @@ bench::ms_t bench::measureTime(std::function<void()> f) {
 
 void bench::bench(std::string_view path, std::string_view label, uint32_t runs, const threads_array& threads, const bench::workers_array& workers, bench::csv& csv) {
     static std::once_flag once;
-    std::call_once(once, QImageReader::setAllocationLimit, 1024); // 1024 MB
+    std::call_once(once, QImageReader::setAllocationLimit, 2048 /* MB */);
 
     QImage image(path.data());
     image.convertTo(QImage::Format_RGB888);

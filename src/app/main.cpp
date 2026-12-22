@@ -22,7 +22,7 @@
 #include <QImageReader>
 
 int main(int argc, char** argv) {
-    QImageReader::setAllocationLimit(1024); // 1024 MB
+    QImageReader::setAllocationLimit(2048 /* MB */);
 
     QApplication app(argc, argv);
 

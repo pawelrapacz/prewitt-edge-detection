@@ -105,6 +105,13 @@
             "targets": "tests"
         },
         {
+            "name": "tests-release",
+            "displayName": "Build tests in release config",
+            "inherits": "default",
+            "configuration": "Release",
+            "targets": "tests"
+        },
+        {
             "name": "asan",
             "displayName": "AddressSanitizer + UndefinedBehaviorSanitizer with gcc",
             "inherits": "parallel",
@@ -123,6 +130,11 @@
             "execution": {
                 "jobs": 0
             }
+        },
+        {
+            "name": "all-release",
+            "inherits": "all",
+            "configuration": "Release"
         }
     ]
 }

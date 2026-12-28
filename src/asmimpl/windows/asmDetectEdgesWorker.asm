@@ -16,7 +16,18 @@
 ;      Created GUI app and benchmark with core functionality.
 ;
 
+.const
+ALIGN 4
+    float255 REAL4 255.0
+
 include detect_edges_params_offsets.inc
+
+; stack data offsets
+ST_FMT         equ  0
+ST_IN_BPL      equ  8
+ST_OUT_BPL     equ 16
+ST_INPUT_END   equ 24
+ST_FRAME       equ 40
 
 .code
 
@@ -38,23 +49,27 @@ asmDetectEdgesWorker proc
     test rax, rax
     je ret_on_fail      ; check if size == 0
 
-    ; input in r8
-    ; output in r9
 
     ; check start < end
     mov r11, qword ptr [rcx + PARAM_START]  ; start row
-    cmp r11, qword ptr [rcx + PARAM_END]    ; end row
+    mov rdi, qword ptr [rcx + PARAM_END]
+    cmp r11, rdi    ; end row
     jnb ret_no_cleanup
 
     ; save stack
     push rbx
     push r12
     push r13
+    push r14
     push r15
+    push rbp
     push rdi
     push rsi
+    sub rsp, ST_FRAME
 
+    ; fmt is the count of bytes in one pixel
     mov r15d, dword ptr [rcx + PARAM_FMT] ; channels in r15
+    mov qword ptr [rsp + ST_FMT], r15 ; save on stack
     
     ; check channels < (width - 1) * channels
     mov rax, r10
@@ -63,120 +78,128 @@ asmDetectEdgesWorker proc
     cmp rax, r15
     jbe ret_and_restore_stack
 
-    mov r10, rax
+    mov r10, rax ; (width - 1) * channels in r10
 
+    ; read input bytes per line and save on stack
     mov r13, qword ptr [rcx + PARAM_IN_BPL]
+    mov qword ptr [rsp + ST_IN_BPL], r13
 
-    movss xmm2, dword ptr [rcx + PARAM_AMOUNT]
+    ; amount in xmm1
+    movss xmm1, dword ptr [rcx + PARAM_AMOUNT]
+    ; 255 in xmm2
+    movss xmm2, float255
 
-    ; calculate starting address input
-    ; start row * inBytesPerLine
-    mov rax, r11
-    mul r13
-    lea r8, [r8 + rax]  ; in address in r8
 
-    ; calculate starting address output
+    ; calculate starting input address
+    ; (start row - 1) * inBytesPerLine - fmt
+    ; address in r8
+    mov r12, r11
+    dec r12 ; substract 1 to find upper row
+    imul r12, r13
+    add r8, r12 ; add the calculated offset
+    sub r8, r15 ; substract width to find column to the left
+
+    ; calculate starting output address
     ; start row * outBytesPerLine
-    mov rax, r11
-    mul qword ptr [rcx + PARAM_OUT_BPL]
-    lea r9, [r9 + rax]  ; out address in r8
+    ; address in r9
+    mov r14, qword ptr [rcx + PARAM_OUT_BPL]
+    mov qword ptr [rsp + ST_OUT_BPL], r14
+    imul r14, r11
+    add r9, r14
 
+    ; calculate ending input address
+    ; (end row - 1) * inBytesPerLine - fmt
+    ; use the same operations as in starting address
+    mov r11, rdi
+    dec r11
+    imul r11, r13
+    add r11, qword ptr [rcx + PARAM_INPUT]
+    sub r11, r15
+    ; save calculated adddess on stack
+    mov qword ptr [rsp + ST_INPUT_END], r11
+
+ALIGN 16
 heightloop:
-    mov rsi, r15 ; start from channel to omit the first pixel
+    mov rsi, qword ptr [rsp + ST_FMT] ; start from channel to omit the first pixel
+    mov rbx, qword ptr [rsp + ST_IN_BPL] ; get row width (with padding)
 
+    ; set starting addresses of all needed pixels
+    ; this means the upper, lower and the row that processed pixels are in
+
+    ; lea r8, [r8] ; top left
+    lea rax, [r8 + rsi] ; top center
+    lea r15, [r8 + rsi * 2] ; top right
+    lea r14, [r8 + rbx] ; center left
+    lea r13, [r14 + rsi * 2] ; center right
+    lea rdx, [r8 + rbx * 2] ; bottom left
+    lea rbp, [rdx + rsi] ; bottom center
+    lea r11, [rdx + rsi * 2] ; bottom right
+
+    ALIGN 16
     widthloop:
         ; break false dependency
         xorps xmm0, xmm0
 
-        ; calculate current pixel index - channel
-        lea rdx, [r8 + rsi]
-        sub rdx, r15
+        ; read bytes and calculae gx and gy
+        movzx ebx, byte ptr [r8 + rsi] ; top left
+        movzx edi, byte ptr [r11 + rsi] ; bottom right
+        sub ebx, edi
+        mov edi, ebx
 
-        ; calculate index - channel - bytesPerLine (upper row)
-        mov rax, rdx
-        sub rax, r13
-
-        ; perform read and addition/substraction
-        ; top left
-        movzx edi, byte ptr [rax]
-        
-        ; top center
-        movzx ebx, byte ptr [rax + r15]
-
-        ; top right
-        movzx r12d, byte ptr [rax + r15 * 2]
-
-        add ebx, edi
-        sub edi, r12d
+        movzx r12d, byte ptr [rax + rsi] ; top center
         add ebx, r12d
 
-        ; center left
-        movzx eax, byte ptr [rdx]
-
-        ; center right
-        movzx r12d, byte ptr [rdx + r15 * 2]
-
-        add edi, eax
+        movzx r12d, byte ptr [r15 + rsi] ; top right
+        add ebx, r12d
         sub edi, r12d
 
-        ; bottom left
-        lea rdx, [rdx + r13]
-        movzx eax, byte ptr [rdx]
+        movzx r12d, byte ptr [r14 + rsi] ; center left
+        add edi, r12d
+        movzx r12d, byte ptr [r13 + rsi] ; center right
+        sub edi, r12d
 
-        ; bottom center
-        movzx r12d, byte ptr [rdx + r15]
+        movzx r12d, byte ptr [rdx + rsi] ; bottom left
+        sub ebx, r12d
+        add edi, r12d
 
-        sub ebx, eax
-        add edi, eax
+        movzx r12d, byte ptr [rbp + rsi] ; bottom center
         sub ebx, r12d
 
-        ; bottom right
-        movzx eax,  byte ptr [rdx + r15 * 2]
-        
-        sub ebx, eax
-        sub edi, eax
-
-        ; calculate sqrt(gx * gx + gy * gy)
+        ; gx^2 + gy^2
         imul ebx, ebx
         imul edi, edi
         add ebx, edi
-        ; convert to float
-        cvtsi2ss xmm0, ebx
-        sqrtss xmm0, xmm0
 
-        ; multiply by amount
-        mulss xmm0, xmm2
+        cvtsi2ss xmm0, ebx ; convert to float
+        sqrtss xmm0, xmm0 ; square root
 
-        ; convert to int
-        cvttss2si edx, xmm0
+        mulss xmm0, xmm1 ; multiply by amount
+        minss xmm0, xmm2 ; clamp the value to 255
+        cvttss2si ebx, xmm0 ; convert back to int32
 
-        ; check if the value is higher than 255
-        mov eax, 255
-        cmp edx, eax
+        mov byte ptr [r9 + rsi], bl ; save calculated pixel
 
-        cmovg edx, eax  ; if higher than 255 change to 255
-        mov byte ptr [r9 + rsi], dl ; write result
-
-        ; widthloop increment and condition check
+        ; increment and check the boundry
         inc rsi
-        cmp rsi, r10    ; rsi < (width - 1) * channels
+        cmp rsi, r10
         jb widthloop
+    
+    ; move to the next row
+    add r8, qword ptr [rsp + ST_IN_BPL]
+    add r9, qword ptr [rsp + ST_OUT_BPL]
 
-    ; increment output and input pointers to the next row
-    lea r8, [r8 + r13]  ; startRow + inBytesPerLine
-    mov rax, qword ptr [rcx + PARAM_OUT_BPL]
-    lea r9, [r9 + rax]  ; startRow + outBytesPerLine
-
-    ; heightloop increment and condition check
-    inc r11
-    cmp r11, qword ptr [rcx + PARAM_END]    ; startRow < endRow
+    ; check the boundry
+    cmp r8, qword ptr [rsp + ST_INPUT_END]
     jb heightloop
 
 ret_and_restore_stack:
     ; restore stack and return 0
+    add rsp, ST_FRAME
     pop rsi
     pop rdi
+    pop rbp
     pop r15
+    pop r14
     pop r13
     pop r12
     pop rbx

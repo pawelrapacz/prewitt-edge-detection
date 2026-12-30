@@ -27,3 +27,9 @@ PRIVATE
 )
 target_compile_definitions(asmimpl PRIVATE ASMIMPL_BUILDING)
 target_link_libraries(asmimpl PUBLIC core)
+
+target_compile_options(asmimpl PRIVATE
+    $<$<AND:$<COMPILE_LANGUAGE:ASM_MASM>,$<CONFIG:Debug>>:
+        /Zi
+    >
+)

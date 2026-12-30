@@ -83,23 +83,17 @@ asmDetectEdgesSIMDWorker:
     mov qword ptr [rsp - RD_ROW_LEN], rax # (width - 1) * channels in red zone
 
     # calculate proper bound for SIMD instructions (widthloop)
-    # r10 = (width - 1) * channels
     mov r10, rax
-    sub r10, r15
-    # rbx = r10 % 8
-    mov rbx, r10
-    and rbx, 7  # and 7 to get modulo 8
-    # r10 = r10 - rbx  which is the bound
-    sub r10, rbx
+    sub r10, 16
 
     # read input bytes per line and save on stack
     mov r13, qword ptr [rdi + PARAM_IN_BPL]
     mov qword ptr [rsp - RD_IN_BPL], r13
 
-    # amount in xmm9
-    vbroadcastss ymm9, dword ptr [rdi + PARAM_AMOUNT]
-    # 255 in xmm10
-    vmovss xmm10, dword ptr [rip + .Lfloat255]
+    # amount in ymm5
+    vbroadcastss ymm5, dword ptr [rdi + PARAM_AMOUNT]
+    # 255 in xmm6
+    vmovss xmm6, dword ptr [rip + .Lfloat255]
 
     # calculate starting input address
     # (start row - 1) * inBytesPerLine - fmt
@@ -149,61 +143,87 @@ heightloop:
     .p2align 4
     widthloop:
         cmp rsi, r10    # rsi < bound
-        jnb leftoverloop
+        jg leftover
 
-        # load 8 bytes into 8 dwords
+        # load 16 bytes into 16 words
         # top left
-        vpmovzxbd ymm0, qword ptr [r8 + rsi]
-        # top center
-        vpmovzxbd ymm1, qword ptr [rax + rsi]
-        # top right
-        vpmovzxbd ymm2, qword ptr [r15 + rsi]
-        # center left
-        vpmovzxbd ymm3, qword ptr [r14 + rsi]
-        # center right
-        vpmovzxbd ymm4, qword ptr [r13 + rsi]
-        # bottom left
-        vpmovzxbd ymm5, qword ptr [rdx + rsi]
-        # bottom center
-        vpmovzxbd ymm6, qword ptr [rbp + rsi]
+        vpmovzxbw ymm0, xmmword ptr [r8 + rsi]
         # bottom right
-        vpmovzxbd ymm7, qword ptr [r11 + rsi]
+        vpmovzxbw ymm1, xmmword ptr [r11 + rsi]
+        vpsubw ymm0, ymm0, ymm1 # = tl - br
 
-        # calculate gx and gy
-        vmovdqa ymm8, ymm0
-        vpaddd ymm8, ymm8, ymm1
-        vpaddd ymm8, ymm8, ymm2
-        vpsubd ymm8, ymm8, ymm5
-        vpsubd ymm8, ymm8, ymm6
-        vpsubd ymm8, ymm8, ymm7
+        # top center
+        vpmovzxbw ymm1, xmmword ptr [rax + rsi]
+        # bottom center
+        vpmovzxbw ymm2, xmmword ptr [rbp + rsi]
+        vpsubw ymm1, ymm1, ymm2 # = tc - bc
 
-        vpmulld ymm8, ymm8, ymm8    # square ymm8
+        # top right
+        vpmovzxbw ymm2, xmmword ptr [r15 + rsi]
+        # bottom left
+        vpmovzxbw ymm3, xmmword ptr [rdx + rsi]
+        vpsubw ymm2, ymm2, ymm3 # = tr - bl
 
-        vpaddd ymm0, ymm0, ymm3
-        vpaddd ymm0, ymm0, ymm5
-        vpsubd ymm0, ymm0, ymm2
-        vpsubd ymm0, ymm0, ymm4
-        vpsubd ymm0, ymm0, ymm7
+        # center left
+        vpmovzxbw ymm3, xmmword ptr [r14 + rsi]
+        # center right
+        vpmovzxbw ymm4, xmmword ptr [r13 + rsi]
+        vpsubw ymm3, ymm3, ymm4 # = cl - cr
 
-        vpmulld ymm0, ymm0, ymm0    # square ymm0
+        # calculate gy and gx
+        vmovdqa ymm4, ymm0
 
-        vpaddd ymm0, ymm0, ymm8     # ymm0 + ymm8
+        # gy
+        vpaddw ymm0, ymm0, ymm1
+        vpaddw ymm0, ymm0, ymm2
 
-        vcvtdq2ps ymm0, ymm0        # convert to float
+        # gx
+        vpsubw ymm4, ymm4, ymm2
+        vpaddw ymm4, ymm4, ymm3
 
-        vsqrtps ymm0, ymm0          # square root
-        vmulps ymm0, ymm0, ymm9     # multiply by amont
-        vcvttps2dq ymm0, ymm0       # float to int32
+        # interleave gy and gx:
+        # gy1 gx1 gy2 gx2 ...
+        vpunpcklwd ymm1, ymm0, ymm4
+        vpunpckhwd ymm2, ymm0, ymm4
 
-        vextracti128 xmm1, ymm0, 1  # extract upper 128 bits to get 4 dwords in xmm1
-        vpackssdw xmm0, xmm0, xmm1  # pack 8 dwords into 8 words (4 from xmm0 and 2 from xmm1)
-        vpackuswb xmm0, xmm0, xmm0  # pack words into bytes
+        # multiply and add (gy * gy) + (gx * gx)
+        # results in dword values (int32_t)
+        vpmaddwd ymm1, ymm1, ymm1
+        vpmaddwd ymm2, ymm2, ymm2
 
-        # Store only 8 bytes
-        vmovq qword ptr [r9 + rsi], xmm0
+        # convert to float
+        vcvtdq2ps ymm1, ymm1
+        vcvtdq2ps ymm2, ymm2
 
-        # widthloop increment and condition check
-        add rsi, 8
+        # square root
+        vsqrtps ymm1, ymm1
+        vsqrtps ymm2, ymm2
+
+        # multiply by amont
+        vmulps ymm1, ymm1, ymm5
+        vmulps ymm2, ymm2, ymm5
+
+        # float to int32
+        vcvttps2dq ymm1, ymm1
+        vcvttps2dq ymm2, ymm2
+
+        vpackssdw ymm0, ymm1, ymm2  # convert results from ymm1 and ymm2 to words (already in order)
+        vextracti128 xmm1, ymm0, 1  # extract upper 128 bits to get 8 words in xmm1
+        vpackuswb xmm0, xmm0, xmm1  # pack words into bytes
+
+        # Store 16 bytes
+        vmovdqu xmmword ptr [r9 + rsi], xmm0
+
+        # widthloop increment
+        add rsi, 16
+        jmp widthloop
+    
+    leftover:
+        cmp rsi, qword ptr [rsp - RD_ROW_LEN]
+        jae leftover_done   # nothing left in row
+        cmp r10, qword ptr [rsp - RD_FMT]
+        jl leftoverloop     # row too short for a full block, use scalar loop
+        mov rsi, r10        # last full block, overlaps already processed bytes
         jmp widthloop
 
     .p2align 4
@@ -247,8 +267,8 @@ heightloop:
         vcvtsi2ss xmm0, xmm0, ebx # convert to float
         vsqrtss xmm0, xmm0, xmm0 # square root
 
-        vmulss xmm0, xmm0, xmm9 # multiply by amount
-        vminss xmm0, xmm0, xmm10 # clamp the value to 255
+        vmulss xmm0, xmm0, xmm5 # multiply by amount
+        vminss xmm0, xmm0, xmm6 # clamp the value to 255
         vcvttss2si ebx, xmm0 # convert back to int32
 
         mov byte ptr [r9 + rsi], bl # save calculated pixel
